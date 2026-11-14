@@ -48,7 +48,9 @@
             @if (showAnticheatPlayerScores) {
               <div class="anticheat-player-score" data-test-id="anticheat-player-score">
                 @if (anticheatPlayerScores[player.playerId]; as score) {
-                  {{ score.label }}: {{ score.value }}
+                  @for (item of score.items ?? [score]; track $index) {
+                    <div>{{ item.label }}: {{ item.value }}</div>
+                  }
                 } @else {
                   Score unavailable
                 }
