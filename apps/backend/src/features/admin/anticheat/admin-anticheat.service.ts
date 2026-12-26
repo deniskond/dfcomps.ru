@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as moment from 'moment-timezone';
@@ -17,18 +16,11 @@ import { UserRoles, checkUserRoles, isSuperadmin } from '@dfcomps/auth';
 import { AuthService } from '../../auth/auth.service';
 import { CupDemo } from '../../../shared/entities/cup-demo.entity';
 import { UserAccessInterface } from '../../../shared/interfaces/user-access.interface';
-import { LoggerService } from '../../../shared/services/logger.service';
+import { AnticheatCheckerService, CheckerResponse } from '../../../shared/services/anticheat-checker.service';
 
-export interface CheckerResponse {
-  status: number;
-  body: unknown;
-}
-
-const CHECKER_URL = process.env.NODE_ENV === 'production' ? 'http://dfcomps-anticheat:3000' : 'http://localhost:3000';
 const CHECKED_DEMOS_PAGE_SIZE = 5000;
 const MAX_POSTGRES_INTEGER = 2147483647;
 const MAX_SIMULTANEOUS_PLAYER_REQUESTS = 5;
-const DEFAULT_TIMEOUT_MS = 10000;
 const CHECK_DEMO_TIMEOUT_MS = 30000;
 const PUT_SCORES_TIMEOUT_MS = 120000;
 
@@ -37,13 +29,13 @@ export class AdminAnticheatService {
   constructor(
     @InjectRepository(CupDemo) private readonly cupsDemosRepository: Repository<CupDemo>,
     private readonly authService: AuthService,
-    private readonly loggerService: LoggerService,
+    private readonly anticheatCheckerService: AnticheatCheckerService,
   ) {}
 
   public async getStatus(accessToken: string | undefined): Promise<CheckerResponse> {
     await this.assertSuperadmin(accessToken);
 
-    return this.callChecker({ method: 'GET', url: '/admin/status' });
+    return this.anticheatCheckerService.call({ method: 'GET', url: '/admin/status' });
   }
 
   public async getCheckedDemos(accessToken: string | undefined): Promise<CheckerResponse> {
@@ -53,7 +45,7 @@ export class AdminAnticheatService {
     let nextPageCursor: string | null = null;
 
     do {
-      const page: CheckerResponse = await this.callChecker({
+      const page: CheckerResponse = await this.anticheatCheckerService.call({
         method: 'GET',
         url: '/admin/checked_demos',
         params: { limit: CHECKED_DEMOS_PAGE_SIZE, ...(nextPageCursor ? { after: nextPageCursor } : {}) },
@@ -103,13 +95,18 @@ export class AdminAnticheatService {
   public async getPlayerScores(accessToken: string | undefined): Promise<CheckerResponse> {
     await this.assertSuperadmin(accessToken);
 
-    return this.callChecker({ method: 'GET', url: '/admin/player_scores' });
+    return this.anticheatCheckerService.call({ method: 'GET', url: '/admin/player_scores' });
   }
 
   public async putPlayerScores(accessToken: string | undefined, body: unknown): Promise<CheckerResponse> {
     await this.assertSuperadmin(accessToken);
 
-    return this.callChecker({ method: 'PUT', url: '/admin/player_scores', data: body, timeout: PUT_SCORES_TIMEOUT_MS });
+    return this.anticheatCheckerService.call({
+      method: 'PUT',
+      url: '/admin/player_scores',
+      data: body,
+      timeout: PUT_SCORES_TIMEOUT_MS,
+    });
   }
 
   public async checkDemo(accessToken: string | undefined, demoId: number): Promise<AnticheatDemoCheckInterface> {
@@ -152,7 +149,7 @@ export class AdminAnticheatService {
     formData.append('demo_id', String(demo.id));
     formData.append('demo', new Blob([await fs.promises.readFile(demoPath)]), path.basename(demo.demopath));
 
-    const { status, body }: CheckerResponse = await this.callChecker({
+    const { status, body }: CheckerResponse = await this.anticheatCheckerService.call({
       method: 'POST',
       url: '/check_demo',
       data: formData,
@@ -199,7 +196,7 @@ export class AdminAnticheatService {
   }
 
   private async getPlayerDisplay(playerId: number): Promise<AnticheatPlayerDisplayInterface | null> {
-    const { status, body }: CheckerResponse = await this.callChecker({
+    const { status, body }: CheckerResponse = await this.anticheatCheckerService.call({
       method: 'GET',
       url: '/player_score',
       params: { player_id: String(playerId) },
@@ -214,35 +211,6 @@ export class AdminAnticheatService {
     // checkUserRoles also accepts ADMIN, which is not enough here
     if (!isSuperadmin(userAccess.roles)) {
       throw new UnauthorizedException('Unauthorized to access anticheat, SUPERADMIN role needed');
-    }
-  }
-
-  private async callChecker(config: AxiosRequestConfig): Promise<CheckerResponse> {
-    const apiKey: string | undefined = process.env.ANTICHEAT_API_KEY;
-
-    if (!apiKey) {
-      return { status: 503, body: { error: 'checker_not_configured' } };
-    }
-
-    try {
-      const response: AxiosResponse = await axios.request({
-        baseURL: CHECKER_URL,
-        timeout: DEFAULT_TIMEOUT_MS,
-        maxRedirects: 0,
-        maxBodyLength: Infinity,
-        maxContentLength: Infinity,
-        validateStatus: () => true,
-        ...config,
-        headers: { 'X-Api-Key': apiKey },
-      });
-
-      if (response.status === 401) {
-        this.loggerService.error('Anticheat checker refused ANTICHEAT_API_KEY');
-      }
-
-      return { status: response.status, body: response.data };
-    } catch {
-      return { status: 502, body: { error: 'checker_unavailable' } };
     }
   }
 }

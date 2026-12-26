@@ -40,8 +40,15 @@ describe('offline cup full cycle', () => {
     cy.get('[data-test-id=table-validation-errors]').should('contain.text', 'timereset');
   });
 
-  it('should display overbounce popup on valid demo with overbounce upload', () => {
+  it('should display overbounce popup with times when overbounces are found in the demo', () => {
     loginAs(UserRoles.USER);
+
+    // The overbounces checker does not run in e2e, so its result is added to the response
+    cy.intercept('POST', '/api/demos/upload', (request) =>
+      request.continue((response) => {
+        response.body.overbounceTimes = ['0:01.216', '0:05.304'];
+      }),
+    );
 
     cy.get('[data-test-id=input-demo-upload]').selectFile(
       'test-data/offline-cup/valid-killobs-0/st1[df.vq3]00.07.360(Nosf.Russia).dm_68',
@@ -49,7 +56,8 @@ describe('offline cup full cycle', () => {
     cy.get('[data-test-id=button-demo-upload]').click();
 
     cy.get('[data-test-id=table-validation-errors]').should('not.exist');
-    cy.get('[data-test-id=text-killobs-warning]').should('exist');
+    cy.get('[data-test-id=text-overbounces-warning]').should('exist');
+    cy.get('[data-test-id=text-overbounces-message]').should('contain.text', '0:01.216, 0:05.304');
   });
 
   it('should not display overbounce popup on valid demo without overbounces upload', () => {
@@ -61,7 +69,7 @@ describe('offline cup full cycle', () => {
     cy.get('[data-test-id=button-demo-upload]').click();
 
     cy.get('[data-test-id=table-validation-errors]').should('not.exist');
-    cy.get('[data-test-id=text-killobs-warning]').should('not.exist');
+    cy.get('[data-test-id=text-overbounces-warning]').should('not.exist');
 
     cy.get('simple-snack-bar').find('.mat-mdc-snack-bar-label').should('exist');
   });

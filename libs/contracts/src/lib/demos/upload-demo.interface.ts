@@ -5,5 +5,6 @@ export interface UploadDemoResponseInterface {
   status: DemoUploadResult;
   errors?: Record<string, ValidationErrorInterface>;
   warnings?: string[];
+  overbounceTimes?: string[];
   message?: string;
 }

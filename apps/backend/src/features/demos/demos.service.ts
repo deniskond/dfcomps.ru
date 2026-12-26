@@ -24,7 +24,10 @@ import { DemoCheckResultInterface } from './demo-check-result.interface';
 import { DemoConfigInterface } from './demo-config.interface';
 import { Match } from '../../shared/entities/match.entity';
 import { MulterFileInterface } from '../../shared/interfaces/multer.interface';
+import { AnticheatCheckerService, CheckerResponse } from '../../shared/services/anticheat-checker.service';
 import { LoggerService } from '../../shared/services/logger.service';
+
+const KILLOBS_WARNING = 'killobs 0';
 
 @Injectable()
 export class DemosService {
@@ -33,6 +36,7 @@ export class DemosService {
     @InjectRepository(CupDemo) private readonly cupsDemosRepository: Repository<CupDemo>,
     @InjectRepository(Match) private readonly matchRepository: Repository<Match>,
     private readonly authService: AuthService,
+    private readonly anticheatCheckerService: AnticheatCheckerService,
     private readonly loggerService: LoggerService,
   ) {}
 
@@ -158,6 +162,8 @@ export class DemosService {
     );
 
     if (demoCheckResult.valid) {
+      const areOverbouncesEnabled: boolean = demoCheckResult.warnings.includes(KILLOBS_WARNING);
+
       await this.cupsDemosRepository
         .createQueryBuilder()
         .insert()
@@ -170,7 +176,7 @@ export class DemosService {
             map: mapName,
             time: demoCheckResult.time || demoTime,
             physics,
-            obs: demoCheckResult.warnings.includes('killobs 0'),
+            obs: areOverbouncesEnabled,
             verified_status: VerifiedStatuses.UNWATCHED,
             impressive: false,
             maxSpeed: demoCheckResult.maxSpeed,
@@ -186,6 +192,7 @@ export class DemosService {
         status: DemoUploadResult.SUCCESS,
         errors: demoCheckResult.errors,
         warnings: demoCheckResult.warnings,
+        overbounceTimes: areOverbouncesEnabled ? await this.getOverbounceTimes(demo.buffer, resultFilename) : [],
       };
     } else {
       fs.rmSync(demoFullName);
@@ -411,6 +418,27 @@ export class DemosService {
     }));
   }
 
+  /** The demo is already accepted at this point, so a failed check only means that no overbounces are reported */
+  private async getOverbounceTimes(demo: Buffer, fileName: string): Promise<string[]> {
+    const formData = new FormData();
+
+    formData.append('demo', new Blob([new Uint8Array(demo)]), fileName);
+
+    const { status, body }: CheckerResponse = await this.anticheatCheckerService.call({
+      method: 'POST',
+      url: '/overbounces',
+      data: formData,
+    });
+
+    if (status !== 200) {
+      this.loggerService.error(`Overbounces check of demo ${fileName} failed with status ${status}`);
+
+      return [];
+    }
+
+    return (body as { times?: string[] }).times ?? [];
+  }
+
   private makeDemosDirectoryIfNotExists(): void {
     const demosDirectory = process.env.DFCOMPS_FILES_ABSOLUTE_PATH + `/demos`;
 
@@ -589,7 +617,7 @@ export class DemosService {
     }
 
     if (demoConfig.areOBsEnabled === '1') {
-      warnings.push('killobs 0');
+      warnings.push(KILLOBS_WARNING);
     }
 
     return {

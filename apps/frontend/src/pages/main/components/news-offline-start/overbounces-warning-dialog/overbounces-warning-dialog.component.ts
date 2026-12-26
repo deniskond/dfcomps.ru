@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
+import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Languages } from '@dfcomps/contracts';
 import { Observable } from 'rxjs';
 import { LanguageService } from '~shared/services/language/language.service';
@@ -16,6 +16,7 @@ export class OverbouncesWarningDialogComponent {
   public languages = Languages;
 
   constructor(
+    @Inject(MAT_DIALOG_DATA) public overbounceTimes: string[],
     private dialogRef: MatDialogRef<OverbouncesWarningDialogComponent>,
     private languageService: LanguageService,
   ) {}

@@ -135,7 +135,7 @@ export const RUSSIAN_TRANSLATIONS: Record<string, string> = {
   wins: 'Побеждает',
   draw: 'Ничья',
   showPrepostedNews: 'Показать будущие новости (7 дней)',
-  killobsWarning: 'Предупреждение: овербаунсы включены',
+  overbouncesWarning: 'Предупреждение: найдены овербаунсы',
   findOnevOne: 'Найти матч 1v1',
   currentMatchesIn: 'Текущие матчи в',
   playersInQueue: 'Игроков в очереди',

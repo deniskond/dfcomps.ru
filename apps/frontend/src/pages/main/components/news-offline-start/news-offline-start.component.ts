@@ -98,13 +98,13 @@ export class NewsOfflineStartComponent implements OnInit {
           return of();
         }),
       )
-      .subscribe(({ status, errors, warnings, message }: UploadDemoResponseInterface) => {
+      .subscribe(({ status, errors, overbounceTimes, message }: UploadDemoResponseInterface) => {
         if (status === DemoUploadResult.SUCCESS) {
           this.openSnackBar('success', 'demoSent');
           this.reloadNews.emit();
 
-          if (warnings!.length) {
-            this.dialog.open(OverbouncesWarningDialogComponent);
+          if (overbounceTimes?.length) {
+            this.dialog.open(OverbouncesWarningDialogComponent, { data: overbounceTimes });
           }
         } else if (status === DemoUploadResult.ERROR) {
           this.openSnackBar('error', message!, false);

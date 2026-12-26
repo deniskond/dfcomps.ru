@@ -6,7 +6,8 @@ import {
   AnticheatDemoSourcesDto,
   AnticheatPlayerScoresInterface,
 } from '@dfcomps/contracts';
-import { AdminAnticheatService, CheckerResponse } from './admin-anticheat.service';
+import { CheckerResponse } from '../../../shared/services/anticheat-checker.service';
+import { AdminAnticheatService } from './admin-anticheat.service';
 
 @Controller('admin/anticheat')
 export class AdminAnticheatController {
