@@ -48,7 +48,7 @@ export class HtmlNewsComponent implements OnInit, OnDestroy {
   }
 
   private getNewsWithSmilesAndFlags(newsHtml: string): string {
-    const splitMessage = newsHtml.split(/(\:\w+?\:)/gm).filter((messagePart: string) => !!messagePart.trim());
+    const splitMessage = newsHtml.split(/(\:\w+?\:)/gm);
     const messageParts = splitMessage.map((messagePart: string) => {
       const smileHTML: string | null = this.getSmileHTML(messagePart);
 
@@ -80,11 +80,14 @@ export class HtmlNewsComponent implements OnInit, OnDestroy {
       return null;
     }
 
-    return `<div class="smile" style="background-position-x: -${(smile.col - 1) * 32}px; background-position-y: -${
+    // Use span, not div: the browser closes the parent <p> before a div, and the smile moves to a new line.
+    // The smile is 32px, but it is scaled to 24px. The negative margins remove the 8px of empty space.
+    return `<span class="smile" style="background-position-x: -${(smile.col - 1) * 32}px; background-position-y: -${
       (smile.row - 1) * 32
     }px;
     display: inline-block;
-    vertical-align: middle;"></div>`;
+    vertical-align: middle;
+    margin: 0px -4px -6px 4px;"></span>`;
   }
 
   private getFlagHTML(text: string): string | null {
@@ -103,8 +106,8 @@ export class HtmlNewsComponent implements OnInit, OnDestroy {
       return null;
     }
 
-    return `<div style="display:inline-block;vertical-align: middle;background-position: -${
+    return `<span style="display:inline-block;vertical-align: middle;background-position: -${
       (country.col - 1) * COUNTRIES_CONFIG.SPRITE_COLUMN_WIDTH
-    }px -${(country.row - 1) * COUNTRIES_CONFIG.SPRITE_ROW_HEIGHT}px" class="flag"></div>`;
+    }px -${(country.row - 1) * COUNTRIES_CONFIG.SPRITE_ROW_HEIGHT}px" class="flag"></span>`;
   }
 }
