@@ -4,7 +4,7 @@ import { take, finalize } from 'rxjs/operators';
 import { CurrentSeasonService } from '~shared/rest-api';
 import { RatingTablesService } from '~shared/services/rating-tables-service/rating-tables-service';
 import { LanguageService } from '~shared/services/language/language.service';
-import { getSeasonName } from '~shared/helpers';
+import { getSeasonName } from '@dfcomps/helpers';
 import { LeaderTableInterface, Physics } from '@dfcomps/contracts';
 
 const MAX_PLAYERS_PER_PAGE = 100;

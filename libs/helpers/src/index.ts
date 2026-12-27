@@ -7,3 +7,4 @@ export { transformNumber } from './lib/transform-number';
 export { transformJSON } from './lib/transform-json';
 export { GlobalConfig } from './lib/global-config';
 export { randomInt } from './lib/random-int.helper';
+export { getSeasonName } from './lib/season-name.helper';

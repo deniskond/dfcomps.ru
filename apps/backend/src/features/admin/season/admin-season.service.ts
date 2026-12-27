@@ -8,6 +8,7 @@ import { OldRating } from '../../../shared/entities/old-rating.entity';
 import { UserAccessInterface } from 'apps/backend/src/shared/interfaces/user-access.interface';
 import { AuthService } from '../../auth/auth.service';
 import { UserRoles, checkUserRoles } from '@dfcomps/auth';
+import { getSeasonName } from '@dfcomps/helpers';
 import { RatingChange } from 'apps/backend/src/shared/entities/rating-change.entity';
 import { Reward } from 'apps/backend/src/shared/entities/reward.entity';
 import { TablesService } from '../../tables/tables.service';
@@ -78,11 +79,15 @@ export class AdminSeasonService {
 
     const rewards: DeepPartial<Reward>[] = [];
 
+    const seasonName: string | null = getSeasonName(season);
+    const topRewardSeason: string = seasonName ?? `season ${season}`;
+    const participantRewardSeason: string = seasonName ?? `${season}`;
+
     const cpmTop10: LeaderTableInterface[] = await this.tablesService.getTop10(Physics.CPM, RatingTablesModes.CLASSIC);
     const vq3Top10: LeaderTableInterface[] = await this.tablesService.getTop10(Physics.VQ3, RatingTablesModes.CLASSIC);
 
     cpmTop10.forEach((top10Entry: LeaderTableInterface, index: number) => {
-      const rewardName = `Top ${index < 3 ? index + 1 : 10} CPM (season ${season})`;
+      const rewardName = `Top ${index < 3 ? index + 1 : 10} CPM (${topRewardSeason})`;
 
       rewards.push({
         user: {
@@ -93,7 +98,7 @@ export class AdminSeasonService {
     });
 
     vq3Top10.forEach((top10Entry: LeaderTableInterface, index: number) => {
-      const rewardName = `Top ${index < 3 ? index + 1 : 10} VQ3 (season ${season})`;
+      const rewardName = `Top ${index < 3 ? index + 1 : 10} VQ3 (${topRewardSeason})`;
 
       rewards.push({
         user: {
@@ -108,7 +113,7 @@ export class AdminSeasonService {
         user: {
           id: ratingChange.user.id,
         },
-        name_en: `Season ${season} participant` as Rewards,
+        name_en: `Season ${participantRewardSeason} participant` as Rewards,
       });
     });
 
